@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://cqyi71abaioed"
+path="res://.godot/imported/Cozy Puzzle Clear (Loop)_BPM85.ogg-4d9bf3cc8d524f74ce492b4cb0546481.oggvorbisstr"
+
+[deps]
+
+source_file="res://Audio/ogg_Cozy Puzzle Jingle & Result/Cozy Puzzle Clear (Loop)_BPM85.ogg"
+dest_files=["res://.godot/imported/Cozy Puzzle Clear (Loop)_BPM85.ogg-4d9bf3cc8d524f74ce492b4cb0546481.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

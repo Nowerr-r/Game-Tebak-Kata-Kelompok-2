@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dwqueybol5lx0"
+path="res://.godot/imported/Cozy Puzzle Failure (Loop)_BPM80.ogg-b83e94239c1a2a8dc601e399c847ec01.oggvorbisstr"
+
+[deps]
+
+source_file="res://Audio/ogg_Cozy Puzzle Jingle & Result/Cozy Puzzle Failure (Loop)_BPM80.ogg"
+dest_files=["res://.godot/imported/Cozy Puzzle Failure (Loop)_BPM80.ogg-b83e94239c1a2a8dc601e399c847ec01.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
