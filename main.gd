@@ -40,7 +40,7 @@ var levels = [
 			{"answer": "CAKRAWALA", "clue": "Garis tempat langit seolah bertemu bumi", "letters": "ALARWAKCA"},
 			{"answer": "MERCUSUAR", "clue": "Menara pemandu kapal pada malam hari", "letters": "RUSUMCARE"},
 			{"answer": "SEMBOYAN", "clue": "Kalimat singkat yang menjadi pedoman", "letters": "YAMBONES"},
-			{"answer": "KHATULISTIWA", "clue": "Garis khayal yang membelah bumi utara dan selatan", "letters": "TISWAUHLAKI"},
+			{"answer": "KHATULISTIWA", "clue": "Garis khayal yang membelah bumi utara dan selatan", "letters": "TISWAUHLAKIT"},
 			{"answer": "GOTONGROYONG", "clue": "Bekerja bersama untuk kepentingan bersama (tanpa spasi)", "letters": "GOGNOGRYOOTN"},
 		]
 	}
@@ -57,6 +57,8 @@ var used_letter_indices: Array[int] = []
 var used_letter_indices_per_slot: Array[int] = []
 var hint_used = false
 var completed_levels: Array[bool] = [false, false, false]
+var correct_answers = 0
+var answer_check_pending = false
 var music_enabled = true
 var music_player: AudioStreamPlayer
 var jingle_player: AudioStreamPlayer
@@ -161,7 +163,7 @@ func _build_menu() -> void:
 	music_toggle_button.pressed.connect(_toggle_music)
 	content.add_child(music_toggle_button)
 
-	var controls = _make_label("Mouse / Ketik huruf  |  Enter: Periksa  |  Backspace: Hapus  |  F1: Hint  |  M: Musik  |  Esc: Menu", 16)
+	var controls = _make_label("Mouse / Ketik huruf  |  Enter: Periksa  |  Backspace: Hapus  |  F1: Hint  |  F2: Musik  |  Esc: Menu", 16)
 	content.add_child(controls)
 
 func _music_toggle_text() -> String:
@@ -235,6 +237,7 @@ func _open_level_select() -> void:
 func _start_level(index: int) -> void:
 	current_level = index
 	question_index = 0
+	correct_answers = 0
 	lives = 3
 	score = 0
 	_build_gameplay()
@@ -242,6 +245,7 @@ func _start_level(index: int) -> void:
 func _build_gameplay() -> void:
 	await _clear_screen()
 	state = "gameplay"
+	answer_check_pending = false
 	set_background(COLOR_CREAM)
 	_play_background_music(GAME_MUSIC)
 
@@ -412,17 +416,23 @@ func _use_hint() -> void:
 	message_label.text = "Semua posisi sudah terisi."
 
 func _check_answer() -> void:
-	if state != "gameplay":
+	if state != "gameplay" or answer_check_pending:
 		return
 	var answer = "".join(answer_slots)
 	var target = levels[current_level]["questions"][question_index]["answer"]
 	if answer.length() != target.length():
 		message_label.text = "Jawaban belum lengkap."
 		return
+	answer_check_pending = true
 	if answer == target:
+		correct_answers += 1
 		score += 100
+		message_label.text = "✓ Benar! +100 poin"
+		message_label.add_theme_color_override("font_color", COLOR_GREEN)
 		_refresh_hud()
-		await get_tree().create_timer(0.15).timeout
+		await get_tree().create_timer(0.7).timeout
+		if state != "gameplay":
+			return
 		question_index += 1
 		if question_index >= 5:
 			score += 50 * lives
@@ -432,15 +442,21 @@ func _check_answer() -> void:
 			_build_gameplay()
 	else:
 		lives -= 1
+		message_label.text = "✗ Salah. Nyawa tersisa %d." % lives
+		message_label.add_theme_color_override("font_color", COLOR_RED)
 		if lives <= 0:
+			await get_tree().create_timer(0.7).timeout
+			if state != "gameplay":
+				return
 			_show_level_result(false)
 		else:
-			message_label.text = "Belum tepat. Nyawa tersisa %d." % lives
-			message_label.add_theme_color_override("font_color", COLOR_RED)
-			await get_tree().create_timer(0.35).timeout
+			await get_tree().create_timer(0.7).timeout
+			if state != "gameplay":
+				return
 			_reset_answer()
 
 func _reset_answer() -> void:
+	answer_check_pending = false
 	answer_slots.fill("")
 	used_letter_indices.clear()
 	for i in used_letter_indices_per_slot.size():
@@ -482,10 +498,12 @@ func _show_level_result(won: bool) -> void:
 	if won:
 		panel.add_child(_make_label("LEVEL SELESAI!", 40))
 		panel.add_child(_make_label("Skor akhir: %d" % score, 28))
+		panel.add_child(_make_label("Soal benar: %d/5" % correct_answers, 24))
 		panel.add_child(_make_label("Bonus level: %d poin (sisa nyawa x 50)" % (50 * lives), 21))
 	else:
 		panel.add_child(_make_label("LEVEL GAGAL", 40))
 		panel.add_child(_make_label("Nyawa habis. Coba lagi dari awal.", 24))
+		panel.add_child(_make_label("Soal benar: %d/5" % correct_answers, 24))
 		panel.add_child(_make_label("Skor sesi: %d" % score, 28))
 
 	var retry = _make_button("ULANGI LEVEL", false)
@@ -513,7 +531,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_delete_letter()
 	elif state == "gameplay" and key_event.keycode == KEY_F1:
 		_use_hint()
-	elif key_event.keycode == KEY_M:
+	elif key_event.keycode == KEY_F2:
 		_toggle_music()
 	elif state == "gameplay" and key_event.keycode >= KEY_A and key_event.keycode <= KEY_Z:
 		var letter = char(key_event.keycode)

@@ -13,7 +13,7 @@ Game puzzle kata 2D berbahasa Indonesia, dibuat dengan Godot Engine 4.8.
 - **Enter**: periksa jawaban.
 - **Backspace**: hapus huruf terakhir.
 - **F1**: gunakan Hint.
-- **M**: aktifkan atau matikan musik.
+- **F2**: aktifkan atau matikan musik.
 - **Esc**: kembali ke menu.
 
 ## Audio
