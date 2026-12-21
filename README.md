@@ -1,6 +1,7 @@
 # Misi Tebak Kata
 
 Game puzzle kata 2D berbahasa Indonesia, dibuat dengan Godot Engine 4.8.
+Berisi empat level dengan lima teka-teki per level.
 
 ## Menjalankan
 

@@ -43,6 +43,16 @@ var levels = [
 			{"answer": "KHATULISTIWA", "clue": "Garis khayal yang membelah bumi utara dan selatan", "letters": "TISWAUHLAKIT"},
 			{"answer": "GOTONGROYONG", "clue": "Bekerja bersama untuk kepentingan bersama (tanpa spasi)", "letters": "GOGNOGRYOOTN"},
 		]
+	},
+	{
+		"name": "Level 4 - Mahir",
+		"questions": [
+			{"answer": "GUNUNG", "clue": "Bentuk alam menjulang tinggi di atas wilayah sekitarnya", "letters": "NGUGUN"},
+			{"answer": "SAMUDRA", "clue": "Lautan yang sangat luas", "letters": "RUSAMAD"},
+			{"answer": "LENTERA", "clue": "Alat penerangan yang dibawa saat gelap", "letters": "RETANEL"},
+			{"answer": "NUSANTARA", "clue": "Sebutan bagi wilayah kepulauan Indonesia", "letters": "TARANUSAN"},
+			{"answer": "KEBUDAYAAN", "clue": "Hasil cipta, rasa, dan karsa manusia", "letters": "YAAKNEUBAD"},
+		]
 	}
 ]
 
@@ -56,7 +66,7 @@ var letter_buttons: Array[Button] = []
 var used_letter_indices: Array[int] = []
 var used_letter_indices_per_slot: Array[int] = []
 var hint_used = false
-var completed_levels: Array[bool] = [false, false, false]
+var completed_levels: Array[bool] = [false, false, false, false]
 var correct_answers = 0
 var answer_check_pending = false
 var music_enabled = true
@@ -130,25 +140,52 @@ func _make_style(background: Color, border: Color) -> StyleBoxFlat:
 	style.content_margin_bottom = 8
 	return style
 
+func _add_card(position: Vector2, size: Vector2, border: Color = Color("#D6D3C8")) -> PanelContainer:
+	var card = PanelContainer.new()
+	card.position = position
+	card.size = size
+	var style = _make_style(Color("#FFFEFA"), border)
+	style.set_border_width_all(2)
+	style.shadow_color = Color(0.12, 0.16, 0.23, 0.10)
+	style.shadow_size = 12
+	style.shadow_offset = Vector2(0, 5)
+	card.add_theme_stylebox_override("panel", style)
+	add_child(card)
+	return card
+
+func _make_hud_chip(text: String, label_name: String, width: float, accent: Color = Color("#2563EB")) -> PanelContainer:
+	var chip = PanelContainer.new()
+	chip.custom_minimum_size = Vector2(width, 54)
+	chip.add_theme_stylebox_override("panel", _make_style(Color("#FFFEFA"), accent))
+	var label = _make_label(text, 19)
+	label.name = label_name
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chip.add_child(label)
+	return chip
+
 func _build_menu() -> void:
 	await _clear_screen()
 	state = "menu"
 	set_background(COLOR_CREAM)
 	_play_background_music(MENU_MUSIC)
 
+	_add_card(Vector2(300, 58), Vector2(680, 600), Color("#93C5FD"))
 	content = VBoxContainer.new()
 	content.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	content.position = Vector2(330, 110)
-	content.size = Vector2(620, 500)
-	content.add_theme_constant_override("separation", 18)
+	content.position = Vector2(360, 92)
+	content.size = Vector2(560, 530)
+	content.add_theme_constant_override("separation", 14)
 	add_child(content)
 
+	var mark = _make_label("PUZZLE KATA • SINGLE PLAYER", 15)
+	mark.add_theme_color_override("font_color", COLOR_BLUE)
+	content.add_child(mark)
 	title_label = _make_label("MISI TEBAK KATA", 42)
 	content.add_child(title_label)
-	content.add_child(_make_label("Susun huruf berdasarkan petunjuk dan selesaikan tiga level.", 21))
+	content.add_child(_make_label("Susun huruf, pecahkan petunjuk,\ndan taklukkan empat level!", 21))
 
 	var start_button = _make_button("MULAI", true)
-	start_button.pressed.connect(_open_level_select)
+	start_button.pressed.connect(func(): _start_level(0))
 	content.add_child(start_button)
 
 	var level_button = _make_button("PILIH LEVEL", true)
@@ -214,17 +251,21 @@ func _open_level_select() -> void:
 	state = "level_select"
 	set_background(COLOR_CREAM)
 
+	_add_card(Vector2(280, 46), Vector2(720, 628), Color("#93C5FD"))
 	var panel = VBoxContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	panel.position = Vector2(290, 100)
-	panel.size = Vector2(700, 520)
-	panel.add_theme_constant_override("separation", 16)
+	panel.position = Vector2(320, 72)
+	panel.size = Vector2(640, 570)
+	panel.add_theme_constant_override("separation", 12)
 	add_child(panel)
-	panel.add_child(_make_label("PILIH LEVEL", 38))
+	panel.add_child(_make_label("PILIH MISI", 36))
+	panel.add_child(_make_label("Selesaikan level sebelumnya untuk membuka tantangan berikutnya.", 17))
 
 	for i in levels.size():
 		var unlocked = i == 0 or completed_levels[i - 1]
-		var button = _make_button(levels[i]["name"] + ("  [SELESAI]" if completed_levels[i] else ""), true)
+		var question_count = levels[i]["questions"].size()
+		var status = "  ✓ SELESAI" if completed_levels[i] else ("  • TERKUNCI" if not unlocked else "")
+		var button = _make_button("%s  |  %d teka-teki%s" % [levels[i]["name"], question_count, status], unlocked)
 		button.disabled = not unlocked
 		var level_index = i
 		button.pressed.connect(func(): _start_level(level_index))
@@ -253,31 +294,36 @@ func _build_gameplay() -> void:
 
 	var hud = HBoxContainer.new()
 	hud.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	hud.position = Vector2(40, 24)
-	hud.size = Vector2(1200, 70)
-	hud.add_theme_constant_override("separation", 30)
+	hud.position = Vector2(38, 22)
+	hud.size = Vector2(1204, 58)
+	hud.add_theme_constant_override("separation", 12)
 	add_child(hud)
 
-	var level_label = _make_label(levels[current_level]["name"], 22, HORIZONTAL_ALIGNMENT_LEFT)
-	hud.add_child(level_label)
-	var level_progress = _make_label("Soal %d/5" % (question_index + 1), 22)
-	hud.add_child(level_progress)
-	var lives_label = _make_label("Nyawa: %d" % lives, 22)
-	lives_label.name = "LivesLabel"
-	hud.add_child(lives_label)
-	var score_label = _make_label("Skor: %d" % score, 22)
-	score_label.name = "ScoreLabel"
-	hud.add_child(score_label)
+	var question_count = levels[current_level]["questions"].size()
+	hud.add_child(_make_hud_chip(levels[current_level]["name"], "LevelLabel", 310, Color("#93C5FD")))
+	var spacer_one = Control.new()
+	spacer_one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hud.add_child(spacer_one)
+	hud.add_child(_make_hud_chip("Soal %d/%d" % [question_index + 1, question_count], "ProgressLabel", 180, Color("#FBBF24")))
+	var spacer_two = Control.new()
+	spacer_two.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hud.add_child(spacer_two)
+	hud.add_child(_make_hud_chip("Nyawa: %d" % lives, "LivesLabel", 170, Color("#FCA5A5")))
+	var spacer_three = Control.new()
+	spacer_three.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hud.add_child(spacer_three)
+	hud.add_child(_make_hud_chip("Skor: %d" % score, "ScoreLabel", 180, Color("#86EFAC")))
 
+	_add_card(Vector2(145, 105), Vector2(990, 570), Color("#93C5FD"))
 	content = VBoxContainer.new()
 	content.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	content.position = Vector2(190, 105)
-	content.size = Vector2(900, 560)
-	content.add_theme_constant_override("separation", 18)
+	content.position = Vector2(195, 132)
+	content.size = Vector2(890, 510)
+	content.add_theme_constant_override("separation", 14)
 	add_child(content)
 
 	var clue_panel = PanelContainer.new()
-	clue_panel.add_theme_stylebox_override("panel", _make_style(Color("#DBEAFE"), Color("#93C5FD")))
+	clue_panel.add_theme_stylebox_override("panel", _make_style(Color("#EFF6FF"), Color("#93C5FD")))
 	var margin = MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 24)
 	margin.add_theme_constant_override("margin_right", 24)
@@ -310,6 +356,7 @@ func _build_gameplay() -> void:
 		slot.custom_minimum_size = Vector2(58, 58)
 		slot.add_theme_font_size_override("font_size", 30)
 		slot.add_theme_color_override("font_color", COLOR_DARK)
+		slot.add_theme_stylebox_override("normal", _make_style(Color.WHITE, Color("#93C5FD")))
 		answer_panel.add_child(slot)
 
 	letter_buttons.clear()
@@ -419,7 +466,8 @@ func _check_answer() -> void:
 	if state != "gameplay" or answer_check_pending:
 		return
 	var answer = "".join(answer_slots)
-	var target = levels[current_level]["questions"][question_index]["answer"]
+	var questions = levels[current_level]["questions"]
+	var target = questions[question_index]["answer"]
 	if answer.length() != target.length():
 		message_label.text = "Jawaban belum lengkap."
 		return
@@ -434,7 +482,7 @@ func _check_answer() -> void:
 		if state != "gameplay":
 			return
 		question_index += 1
-		if question_index >= 5:
+		if question_index >= questions.size():
 			score += 50 * lives
 			completed_levels[current_level] = true
 			_show_level_result(true)
@@ -493,17 +541,18 @@ func _show_level_result(won: bool) -> void:
 	panel.position = Vector2(330, 145)
 	panel.size = Vector2(620, 430)
 	panel.add_theme_constant_override("separation", 16)
+	_add_card(Vector2(300, 108), Vector2(680, 520), Color("#93C5FD"))
 	add_child(panel)
 
 	if won:
 		panel.add_child(_make_label("LEVEL SELESAI!", 40))
 		panel.add_child(_make_label("Skor akhir: %d" % score, 28))
-		panel.add_child(_make_label("Soal benar: %d/5" % correct_answers, 24))
+		panel.add_child(_make_label("Soal benar: %d/%d" % [correct_answers, levels[current_level]["questions"].size()], 24))
 		panel.add_child(_make_label("Bonus level: %d poin (sisa nyawa x 50)" % (50 * lives), 21))
 	else:
 		panel.add_child(_make_label("LEVEL GAGAL", 40))
 		panel.add_child(_make_label("Nyawa habis. Coba lagi dari awal.", 24))
-		panel.add_child(_make_label("Soal benar: %d/5" % correct_answers, 24))
+		panel.add_child(_make_label("Soal benar: %d/%d" % [correct_answers, levels[current_level]["questions"].size()], 24))
 		panel.add_child(_make_label("Skor sesi: %d" % score, 28))
 
 	var retry = _make_button("ULANGI LEVEL", false)
